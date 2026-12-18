@@ -38,8 +38,8 @@ export function validateRegisterForm({ name, email, password, confirmPassword })
     errors.password = 'Password is required';
   } else if (password.length < 8) {
     errors.password = 'Password must be at least 8 characters';
-  } else if (password.length > 100) {
-    errors.password = 'Password cannot exceed 100 characters';
+  } else if (password.length > 72) {
+    errors.password = 'Password cannot exceed 72 characters';
   }
 
   if (!confirmPassword) {

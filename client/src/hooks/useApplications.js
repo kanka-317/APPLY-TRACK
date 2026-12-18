@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { extractApiError } from '../services/api';
 import {
   createApplication,
@@ -37,7 +37,10 @@ export function useApplications() {
   const [actionError, setActionError] = useState('');
   const [updatingId, setUpdatingId] = useState(null);
 
-  // Debounce search input so rapid typing does not fire an API call on every keystroke
+  // Request sequence guards prevent stale slow responses from overwriting newer filters/search
+  const listReqIdRef = useRef(0);
+  const statsReqIdRef = useRef(0);
+
   useEffect(() => {
     const timer = setTimeout(() => {
       setDebouncedSearch(searchInput.trim());
@@ -46,6 +49,7 @@ export function useApplications() {
   }, [searchInput]);
 
   const loadList = useCallback(async () => {
+    const reqId = ++listReqIdRef.current;
     setLoading(true);
     setError('');
     try {
@@ -54,25 +58,38 @@ export function useApplications() {
         search: debouncedSearch,
         sort: sortBy,
       });
-      setApplications(items);
+      if (reqId === listReqIdRef.current) {
+        setApplications(items);
+      }
     } catch (err) {
-      const normalized = err.normalized || extractApiError(err);
-      setError(normalized.message);
+      if (reqId === listReqIdRef.current) {
+        const normalized = err.normalized || extractApiError(err);
+        setError(normalized.message);
+      }
     } finally {
-      setLoading(false);
+      if (reqId === listReqIdRef.current) {
+        setLoading(false);
+      }
     }
   }, [statusFilter, debouncedSearch, sortBy]);
 
   const loadStats = useCallback(async () => {
+    const reqId = ++statsReqIdRef.current;
     setStatsLoading(true);
     try {
       const summary = await fetchApplicationStats();
-      setStats(summary);
+      if (reqId === statsReqIdRef.current) {
+        setStats(summary);
+      }
     } catch (err) {
-      const normalized = err.normalized || extractApiError(err);
-      setError((prev) => prev || normalized.message);
+      if (reqId === statsReqIdRef.current) {
+        const normalized = err.normalized || extractApiError(err);
+        setError((prev) => prev || normalized.message);
+      }
     } finally {
-      setStatsLoading(false);
+      if (reqId === statsReqIdRef.current) {
+        setStatsLoading(false);
+      }
     }
   }, []);
 
@@ -113,11 +130,10 @@ export function useApplications() {
       const existing = applications.find((item) => item.id === id);
       if (!existing || existing.status === nextStatus) return;
 
+      const previousStatus = existing.status;
       setActionError('');
       setUpdatingId(id);
 
-      // Optimistically reflect the status change right away on list rows and Kanban columns
-      const snapshot = applications;
       setApplications((prev) =>
         prev
           .map((item) => (item.id === id ? { ...item, status: nextStatus } : item))
@@ -128,15 +144,23 @@ export function useApplications() {
         await updateApplication(id, { status: nextStatus });
         await loadStats();
       } catch (err) {
-        // Revert optimistic update if the server request failed
-        setApplications(snapshot);
+        // Restore only this item so concurrent status updates on other cards aren't clobbered
+        if (statusFilter === 'All') {
+          setApplications((prev) =>
+            prev.map((item) =>
+              item.id === id ? { ...item, status: previousStatus } : item
+            )
+          );
+        } else {
+          await loadList();
+        }
         const normalized = err.normalized || extractApiError(err);
         setActionError(normalized.message);
       } finally {
         setUpdatingId(null);
       }
     },
-    [applications, statusFilter, loadStats]
+    [applications, statusFilter, loadList, loadStats]
   );
 
   const removeApplication = useCallback(

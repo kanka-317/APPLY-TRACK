@@ -3,6 +3,7 @@ import {
   APPLICATION_STATUSES,
   STATUS_TONES,
   formatDate,
+  getSafeExternalUrl,
 } from '../utils/applicationHelpers';
 
 /**
@@ -71,7 +72,11 @@ export default function KanbanBoard({
             key={status}
             className={`kanban-column ${isDropTarget ? 'is-drop-target' : ''}`}
             onDragOver={(e) => handleDragOver(e, status)}
-            onDragLeave={() => setDragOverStatus(null)}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) {
+                setDragOverStatus(null);
+              }
+            }}
             onDrop={(e) => handleDrop(e, status)}
           >
             <div className="kanban-col-header">
@@ -83,7 +88,9 @@ export default function KanbanBoard({
               {columnItems.length === 0 ? (
                 <p className="kanban-empty">No {status.toLowerCase()} apps</p>
               ) : (
-                columnItems.map((app) => (
+                columnItems.map((app) => {
+                  const safeLink = getSafeExternalUrl(app.link);
+                  return (
                   <article
                     key={app.id}
                     className={`kanban-card ${draggedId === app.id ? 'is-dragging' : ''}`}
@@ -96,9 +103,9 @@ export default function KanbanBoard({
                         <h3>{app.company}</h3>
                         <p className="role-text">{app.role}</p>
                       </div>
-                      {app.link && (
+                      {safeLink && (
                         <a
-                          href={app.link}
+                          href={safeLink}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="job-link"
@@ -150,7 +157,8 @@ export default function KanbanBoard({
                       </div>
                     </div>
                   </article>
-                ))
+                  );
+                })
               )}
             </div>
           </div>

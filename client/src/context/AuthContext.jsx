@@ -63,8 +63,9 @@ export function AuthProvider({ children }) {
   const logout = useCallback(async () => {
     try {
       await logoutUser();
+    } catch {
+      // Proceed with local sign-out even if the server cannot be reached
     } finally {
-      // Clear client state even if the cookie was already expired or cleared
       setUser(null);
       setAuthError(null);
     }

@@ -67,6 +67,24 @@ export function getDeadlineBadgeText(isoValue) {
   return `${Math.abs(diffDays)}d overdue`;
 }
 
+/**
+ * Returns a normalized http/https URL or null so unsafe schemes like javascript:
+ * can never be rendered into anchor href attributes.
+ */
+export function getSafeExternalUrl(rawValue) {
+  const trimmed = (rawValue || '').trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.href;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export function validateApplicationForm(form) {
   const errors = {};
   const company = (form.company || '').trim();
@@ -86,15 +104,8 @@ export function validateApplicationForm(form) {
     errors.role = 'Role cannot exceed 120 characters';
   }
 
-  if (link) {
-    try {
-      const parsed = new URL(link);
-      if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
-        errors.link = 'Link must start with http:// or https://';
-      }
-    } catch {
-      errors.link = 'Please enter a valid URL (e.g., https://company.com/jobs)';
-    }
+  if (link && !getSafeExternalUrl(link)) {
+    errors.link = 'Please enter a valid http:// or https:// URL';
   }
 
   if (form.status && !APPLICATION_STATUSES.includes(form.status)) {

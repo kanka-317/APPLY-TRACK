@@ -1,10 +1,11 @@
-import { useEffect, useState } from 'react';
-import { extractApiError } from '../services/api';
+import { useState } from 'react';
+import { applyFormApiError } from '../services/api';
 import {
   APPLICATION_STATUSES,
   toDateInputValue,
   validateApplicationForm,
 } from '../utils/applicationHelpers';
+import Modal from './Modal';
 
 function getInitialForm(application) {
   if (!application) {
@@ -40,16 +41,6 @@ export default function ApplicationModal({ application, onClose, onSave }) {
   const [serverError, setServerError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
-  useEffect(() => {
-    function onKeyDown(event) {
-      if (event.key === 'Escape' && !submitting) {
-        onClose();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose, submitting]);
-
   function handleChange(event) {
     const { name, value } = event.target;
     setForm((prev) => ({ ...prev, [name]: value }));
@@ -79,50 +70,24 @@ export default function ApplicationModal({ application, onClose, onSave }) {
       });
       onClose();
     } catch (error) {
-      const normalized = error.normalized || extractApiError(error);
-      if (Object.keys(normalized.fieldErrors).length > 0) {
-        setFieldErrors((prev) => ({ ...prev, ...normalized.fieldErrors }));
-      }
-      setServerError(normalized.message);
+      applyFormApiError(error, setFieldErrors, setServerError);
     } finally {
       setSubmitting(false);
     }
   }
 
   return (
-    <div
-      className="modal-backdrop"
-      role="presentation"
-      onClick={(e) => {
-        if (e.target === e.currentTarget && !submitting) onClose();
-      }}
+    <Modal
+      title={isEditing ? 'Edit Application' : 'Add Application'}
+      titleId="app-modal-title"
+      busy={submitting}
+      onClose={onClose}
     >
-      <div
-        className="modal-card"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="app-modal-title"
-      >
-        <div className="modal-header">
-          <h2 id="app-modal-title">
-            {isEditing ? 'Edit Application' : 'Add Application'}
-          </h2>
-          <button
-            type="button"
-            className="modal-close"
-            onClick={onClose}
-            disabled={submitting}
-            aria-label="Close modal"
-          >
-            ×
-          </button>
+      {serverError && (
+        <div className="alert-error" role="alert">
+          {serverError}
         </div>
-
-        {serverError && (
-          <div className="alert-error" role="alert">
-            {serverError}
-          </div>
-        )}
+      )}
 
         <form onSubmit={handleSubmit} className="modal-form" noValidate>
           <div className="form-row">
@@ -266,7 +231,6 @@ export default function ApplicationModal({ application, onClose, onSave }) {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
 }

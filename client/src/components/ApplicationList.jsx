@@ -2,6 +2,7 @@ import {
   APPLICATION_STATUSES,
   STATUS_TONES,
   formatDate,
+  getSafeExternalUrl,
 } from '../utils/applicationHelpers';
 
 /**
@@ -28,24 +29,26 @@ export default function ApplicationList({
           </tr>
         </thead>
         <tbody>
-          {applications.map((app) => (
-            <tr key={app.id}>
-              <td data-label="Role">
-                <div className="company-cell">
-                  <strong>{app.company}</strong>
-                  <span className="role-text">{app.role}</span>
-                  {app.link && (
-                    <a
-                      href={app.link}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="job-link"
-                    >
-                      Job link ↗
-                    </a>
-                  )}
-                </div>
-              </td>
+          {applications.map((app) => {
+            const safeLink = getSafeExternalUrl(app.link);
+            return (
+              <tr key={app.id}>
+                <td data-label="Role">
+                  <div className="company-cell">
+                    <strong>{app.company}</strong>
+                    <span className="role-text">{app.role}</span>
+                    {safeLink && (
+                      <a
+                        href={safeLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="job-link"
+                      >
+                        Job link ↗
+                      </a>
+                    )}
+                  </div>
+                </td>
               <td data-label="Status">
                 <select
                   aria-label={`Status for ${app.company} ${app.role}`}
@@ -89,7 +92,8 @@ export default function ApplicationList({
                 </button>
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>

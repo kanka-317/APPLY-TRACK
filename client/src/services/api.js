@@ -66,6 +66,20 @@ export function extractApiError(error) {
   };
 }
 
+/**
+ * Shared form helper that extracts normalized server/network errors and merges
+ * any field-level validation messages into component state.
+ */
+export function applyFormApiError(error, setFieldErrors, setServerError) {
+  const normalized = error?.normalized || extractApiError(error);
+  if (setFieldErrors && Object.keys(normalized.fieldErrors).length > 0) {
+    setFieldErrors((prev) => ({ ...prev, ...normalized.fieldErrors }));
+  }
+  if (setServerError) {
+    setServerError(normalized.message);
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {

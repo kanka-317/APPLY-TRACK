@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { extractApiError } from '../services/api';
+import { applyFormApiError } from '../services/api';
 import { validateRegisterForm } from '../utils/authValidation';
 
 export default function RegisterPage() {
@@ -43,11 +43,7 @@ export default function RegisterPage() {
       });
       navigate('/dashboard', { replace: true });
     } catch (error) {
-      const normalized = error.normalized || extractApiError(error);
-      if (Object.keys(normalized.fieldErrors).length > 0) {
-        setFieldErrors((prev) => ({ ...prev, ...normalized.fieldErrors }));
-      }
-      setServerError(normalized.message);
+      applyFormApiError(error, setFieldErrors, setServerError);
     } finally {
       setSubmitting(false);
     }
