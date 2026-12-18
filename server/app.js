@@ -30,6 +30,16 @@ app.use(express.json({ limit: '16kb' }));
 app.use(cookieParser());
 
 // API routes
+app.get('/', (_req, res) => {
+  res.status(200).json({
+    success: true,
+    service: 'applytrack-api',
+    message: 'ApplyTrack API is running',
+    health: '/api/health',
+  });
+});
+app.get('/favicon.ico', (_req, res) => res.status(204).end());
+
 app.use('/api/health', healthRoutes);
 app.use('/api/auth', authRoutes);
 app.use('/api/applications', applicationRoutes);

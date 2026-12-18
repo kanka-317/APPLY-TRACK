@@ -11,7 +11,7 @@ export const AuthContext = createContext(null);
 
 /**
  * Manages global authentication state and rehydrates user sessions on page reload
- * by asking GET /api/auth/me to validate the browser's httpOnly JWT cookie.
+ * by asking GET /api/auth/session to validate the browser's httpOnly JWT cookie.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);

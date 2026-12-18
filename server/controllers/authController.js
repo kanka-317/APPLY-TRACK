@@ -1,5 +1,11 @@
 const User = require('../models/User');
-const { signAuthToken, setAuthCookie, clearAuthCookie } = require('../config/jwt');
+const {
+  COOKIE_NAME,
+  signAuthToken,
+  verifyAuthToken,
+  setAuthCookie,
+  clearAuthCookie,
+} = require('../config/jwt');
 const { AppError } = require('../middleware/errorHandler');
 
 /**
@@ -75,9 +81,41 @@ function getMe(req, res) {
   });
 }
 
+/**
+ * GET /api/auth/session
+ * Checks the httpOnly cookie and returns { user: null } (200) when signed out
+ * so initial browser page loads do not trigger 401 console errors.
+ */
+async function getSession(req, res) {
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) {
+    return res.status(200).json({ success: true, user: null });
+  }
+
+  try {
+    const decoded = verifyAuthToken(token);
+    if (!decoded || typeof decoded.userId !== 'string') {
+      clearAuthCookie(res);
+      return res.status(200).json({ success: true, user: null });
+    }
+
+    const user = await User.findById(decoded.userId);
+    if (!user) {
+      clearAuthCookie(res);
+      return res.status(200).json({ success: true, user: null });
+    }
+
+    return res.status(200).json({ success: true, user });
+  } catch {
+    clearAuthCookie(res);
+    return res.status(200).json({ success: true, user: null });
+  }
+}
+
 module.exports = {
   register,
   login,
   logout,
   getMe,
+  getSession,
 };

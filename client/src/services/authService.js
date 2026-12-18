@@ -16,6 +16,6 @@ export async function logoutUser() {
 }
 
 export async function fetchCurrentUser() {
-  const { data } = await api.get('/auth/me');
+  const { data } = await api.get('/auth/session');
   return data.user;
 }

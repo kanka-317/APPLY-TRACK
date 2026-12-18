@@ -174,5 +174,31 @@ describe('Auth API (/api/auth)', () => {
       expect(results[2].statusCode).toBe(429);
       expect(headers['Retry-After']).toBeDefined();
     });
+
+    it('serves GET / and GET /favicon.ico cleanly and checks session without 401', async () => {
+      const rootRes = await request(app).get('/');
+      expect(rootRes.status).toBe(200);
+      expect(rootRes.body.success).toBe(true);
+
+      const iconRes = await request(app).get('/favicon.ico');
+      expect(iconRes.status).toBe(204);
+
+      const anonSession = await request(app).get('/api/auth/session');
+      expect(anonSession.status).toBe(200);
+      expect(anonSession.body.user).toBeNull();
+
+      const badSession = await request(app)
+        .get('/api/auth/session')
+        .set('Cookie', ['token=bad.jwt.value']);
+      expect(badSession.status).toBe(200);
+      expect(badSession.body.user).toBeNull();
+      expect(badSession.headers['set-cookie']?.[0]).toContain('token=;');
+
+      const agent = request.agent(app);
+      await agent.post('/api/auth/register').send(validUser);
+      const authedSession = await agent.get('/api/auth/session');
+      expect(authedSession.status).toBe(200);
+      expect(authedSession.body.user.email).toBe(validUser.email);
+    });
   });
 });

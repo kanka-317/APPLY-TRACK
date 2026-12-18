@@ -90,6 +90,7 @@ api.interceptors.response.use(
     const isAuthEndpoint =
       requestUrl.includes('/auth/login') ||
       requestUrl.includes('/auth/register') ||
+      requestUrl.includes('/auth/session') ||
       requestUrl.includes('/auth/me');
 
     // Clear active session if a non-auth endpoint rejects due to missing/expired cookie
