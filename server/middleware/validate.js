@@ -2,23 +2,29 @@ const { z } = require('zod');
 const { AppError } = require('./errorHandler');
 
 /**
- * Middleware factory that validates req.body against a Zod schema.
- * Forwards a 400 AppError with structured field errors on failure,
- * and replaces req.body with the sanitized/parsed output on success.
+ * Middleware factory that validates req.body or req.query against a Zod schema.
+ * Forwards a 400 AppError with structured field errors on failure.
+ * For query validation, stores parsed params on req.validatedQuery because
+ * Express 5 defines req.query as a read-only getter.
  */
-function validate(schema) {
+function validate(schema, source = 'body') {
   return (req, _res, next) => {
-    const result = schema.safeParse(req.body ?? {});
+    const rawInput = source === 'query' ? req.query : req.body;
+    const result = schema.safeParse(rawInput ?? {});
 
     if (!result.success) {
       const errors = result.error.issues.map((issue) => ({
-        field: issue.path.join('.') || 'body',
+        field: issue.path.join('.') || source,
         message: issue.message,
       }));
       return next(new AppError('Validation failed', 400, errors));
     }
 
-    req.body = result.data;
+    if (source === 'query') {
+      req.validatedQuery = result.data;
+    } else {
+      req.body = result.data;
+    }
     return next();
   };
 }
