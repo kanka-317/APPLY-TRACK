@@ -56,12 +56,14 @@ function verifyAuthToken(token) {
 /**
  * Base cookie options shared when setting and clearing the auth cookie
  * so browsers reliably match and clear it on logout.
+ * Cross-site deployments (Vercel -> Render) require SameSite=None + Secure in production.
  */
 function getAuthCookieOptions() {
+  const isProd = process.env.NODE_ENV === 'production';
   return {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
     path: '/',
   };
 }

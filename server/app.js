@@ -10,13 +10,16 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
+// Trust the first reverse proxy (Render) so req.ip and HTTPS detection work accurately
+app.set('trust proxy', 1);
+
 // Security headers via Helmet
 app.use(helmet());
 
-// Allow frontend origin and credentials; require explicit CLIENT_URL in production
+// Normalize CLIENT_URL (strip trailing slash) and allow only that origin in production
+const rawClientUrl = process.env.CLIENT_URL?.trim().replace(/\/+$/, '');
 const allowedOrigin =
-  process.env.CLIENT_URL ||
-  (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+  rawClientUrl || (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
 
 app.use(
   cors({

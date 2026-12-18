@@ -3,6 +3,7 @@ const request = require('supertest');
 const app = require('../app');
 const User = require('../models/User');
 const { createRateLimiter } = require('../middleware/rateLimit');
+const { getAuthCookieOptions } = require('../config/jwt');
 
 describe('Auth API (/api/auth)', () => {
   const validUser = {
@@ -199,6 +200,29 @@ describe('Auth API (/api/auth)', () => {
       const authedSession = await agent.get('/api/auth/session');
       expect(authedSession.status).toBe(200);
       expect(authedSession.body.user.email).toBe(validUser.email);
+    });
+
+    it('uses lax/non-secure cookies in dev and none/secure cookies in production', () => {
+      const prevEnv = process.env.NODE_ENV;
+      try {
+        process.env.NODE_ENV = 'development';
+        expect(getAuthCookieOptions()).toEqual({
+          httpOnly: true,
+          secure: false,
+          sameSite: 'lax',
+          path: '/',
+        });
+
+        process.env.NODE_ENV = 'production';
+        expect(getAuthCookieOptions()).toEqual({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+          path: '/',
+        });
+      } finally {
+        process.env.NODE_ENV = prevEnv;
+      }
     });
   });
 });

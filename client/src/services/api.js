@@ -12,11 +12,12 @@ export function registerUnauthorizedHandler(handler) {
   };
 }
 
-// Shared Axios client; withCredentials ensures httpOnly JWT cookies are sent on every request
+// Shared Axios client; withCredentials ensures httpOnly JWT cookies are sent on every request.
+// 60s timeout accommodates free-tier backend cold starts (e.g., Render sleep wake-up).
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
   withCredentials: true,
-  timeout: 10000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
