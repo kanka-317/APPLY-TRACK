@@ -12,10 +12,19 @@ export function registerUnauthorizedHandler(handler) {
   };
 }
 
+/**
+ * Ensures the API base URL ends with /api (without trailing slashes) even if
+ * VITE_API_URL was configured as just the backend origin (e.g., https://app.onrender.com).
+ */
+export function normalizeApiBaseUrl(rawUrl) {
+  const cleaned = (rawUrl || 'http://localhost:5000/api').trim().replace(/\/+$/, '');
+  return cleaned.endsWith('/api') ? cleaned : `${cleaned}/api`;
+}
+
 // Shared Axios client; withCredentials ensures httpOnly JWT cookies are sent on every request.
 // 60s timeout accommodates free-tier backend cold starts (e.g., Render sleep wake-up).
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5000/api',
+  baseURL: normalizeApiBaseUrl(import.meta.env.VITE_API_URL),
   withCredentials: true,
   timeout: 60000,
   headers: {
