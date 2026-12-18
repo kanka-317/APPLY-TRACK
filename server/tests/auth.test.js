@@ -204,7 +204,11 @@ describe('Auth API (/api/auth)', () => {
 
     it('uses lax/non-secure cookies in dev and none/secure cookies in production', () => {
       const prevEnv = process.env.NODE_ENV;
+      const prevRender = process.env.RENDER;
+      const prevClientUrl = process.env.CLIENT_URL;
       try {
+        delete process.env.RENDER;
+        process.env.CLIENT_URL = 'http://localhost:5173';
         process.env.NODE_ENV = 'development';
         expect(getAuthCookieOptions()).toEqual({
           httpOnly: true,
@@ -220,8 +224,21 @@ describe('Auth API (/api/auth)', () => {
           sameSite: 'none',
           path: '/',
         });
+
+        process.env.NODE_ENV = 'development';
+        process.env.CLIENT_URL = 'https://apply-track-fawn.vercel.app';
+        expect(getAuthCookieOptions()).toEqual({
+          httpOnly: true,
+          secure: true,
+          sameSite: 'none',
+          path: '/',
+        });
       } finally {
         process.env.NODE_ENV = prevEnv;
+        if (prevRender === undefined) delete process.env.RENDER;
+        else process.env.RENDER = prevRender;
+        if (prevClientUrl === undefined) delete process.env.CLIENT_URL;
+        else process.env.CLIENT_URL = prevClientUrl;
       }
     });
   });

@@ -56,14 +56,19 @@ function verifyAuthToken(token) {
 /**
  * Base cookie options shared when setting and clearing the auth cookie
  * so browsers reliably match and clear it on logout.
- * Cross-site deployments (Vercel -> Render) require SameSite=None + Secure in production.
+ * Cross-site HTTPS deployments (Vercel -> Render) require SameSite=None + Secure,
+ * even if a host platform forgets to set NODE_ENV=production explicitly.
  */
 function getAuthCookieOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isCrossSiteHttps =
+    process.env.NODE_ENV === 'production' ||
+    process.env.RENDER === 'true' ||
+    (process.env.CLIENT_URL || '').trim().startsWith('https://');
+
   return {
     httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? 'none' : 'lax',
+    secure: isCrossSiteHttps,
+    sameSite: isCrossSiteHttps ? 'none' : 'lax',
     path: '/',
   };
 }
