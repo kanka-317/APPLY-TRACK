@@ -13,16 +13,20 @@ const app = express();
 // Security headers via Helmet
 app.use(helmet());
 
-// Allow frontend origin and credentials so httpOnly JWT cookies work across ports in dev
+// Allow frontend origin and credentials; require explicit CLIENT_URL in production
+const allowedOrigin =
+  process.env.CLIENT_URL ||
+  (process.env.NODE_ENV === 'production' ? false : 'http://localhost:5173');
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: allowedOrigin,
     credentials: true,
   })
 );
 
-// Parse incoming JSON payloads and cookies
-app.use(express.json());
+// Parse incoming JSON payloads (capped to limit oversized request bodies) and cookies
+app.use(express.json({ limit: '16kb' }));
 app.use(cookieParser());
 
 // API routes

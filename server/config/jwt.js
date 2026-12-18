@@ -41,11 +41,16 @@ function getExpiresIn() {
 }
 
 function signAuthToken(userId) {
-  return jwt.sign({ userId }, getJwtSecret(), { expiresIn: getExpiresIn() });
+  return jwt.sign({ userId }, getJwtSecret(), {
+    algorithm: 'HS256',
+    expiresIn: getExpiresIn(),
+  });
 }
 
 function verifyAuthToken(token) {
-  return jwt.verify(token, getJwtSecret());
+  return jwt.verify(token, getJwtSecret(), {
+    algorithms: ['HS256'],
+  });
 }
 
 /**

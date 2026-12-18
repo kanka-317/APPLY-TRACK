@@ -16,6 +16,9 @@ async function protect(req, _res, next) {
   // Invalid or expired tokens throw JsonWebTokenError / TokenExpiredError,
   // which Express 5 forwards to errorHandler (mapped to 401).
   const decoded = verifyAuthToken(token);
+  if (!decoded || typeof decoded.userId !== 'string') {
+    return next(new AppError('Invalid or expired authentication token', 401));
+  }
 
   const user = await User.findById(decoded.userId);
   if (!user) {

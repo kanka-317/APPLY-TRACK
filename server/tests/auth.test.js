@@ -1,6 +1,8 @@
+const jwt = require('jsonwebtoken');
 const request = require('supertest');
 const app = require('../app');
 const User = require('../models/User');
+const { createRateLimiter } = require('../middleware/rateLimit');
 
 describe('Auth API (/api/auth)', () => {
   const validUser = {
@@ -133,6 +135,44 @@ describe('Auth API (/api/auth)', () => {
 
       const meAfterLogout = await agent.get('/api/auth/me');
       expect(meAfterLogout.status).toBe(401);
+    });
+
+    it('rejects passwords longer than 72 characters and tokens without string userId', async () => {
+      const longPassRes = await request(app).post('/api/auth/register').send({
+        name: 'Long Pass',
+        email: 'long@university.edu',
+        password: 'a'.repeat(73),
+      });
+      expect(longPassRes.status).toBe(400);
+
+      const badPayloadToken = jwt.sign({ userId: 12345 }, process.env.JWT_SECRET, {
+        algorithm: 'HS256',
+      });
+      const badTokenRes = await request(app)
+        .get('/api/auth/me')
+        .set('Cookie', [`token=${badPayloadToken}`]);
+      expect(badTokenRes.status).toBe(401);
+    });
+
+    it('enforces rate limiting with 429 and Retry-After header when enabled', () => {
+      const limiter = createRateLimiter({ windowMs: 60000, max: 2, forceEnable: true });
+      const headers = {};
+      const res = {
+        set: (k, v) => {
+          headers[k] = v;
+        },
+      };
+      const req = { ip: '10.0.0.1' };
+      const results = [];
+
+      limiter(req, res, (err) => results.push(err || 'ok'));
+      limiter(req, res, (err) => results.push(err || 'ok'));
+      limiter(req, res, (err) => results.push(err || 'ok'));
+
+      expect(results[0]).toBe('ok');
+      expect(results[1]).toBe('ok');
+      expect(results[2].statusCode).toBe(429);
+      expect(headers['Retry-After']).toBeDefined();
     });
   });
 });

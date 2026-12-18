@@ -1,5 +1,7 @@
+const mongoose = require('mongoose');
 const request = require('supertest');
 const app = require('../app');
+const Application = require('../models/Application');
 
 function dayOffsetIso(days) {
   const date = new Date();
@@ -238,6 +240,19 @@ describe('Applications API (/api/applications)', () => {
         'Google',
         'Stripe',
       ]);
+    });
+  });
+
+  describe('Model-level security validation', () => {
+    it('rejects non-http(s) links even when saving directly through Mongoose', async () => {
+      await expect(
+        Application.create({
+          user: new mongoose.Types.ObjectId(),
+          company: 'Acme',
+          role: 'Intern',
+          link: 'javascript:alert(1)',
+        })
+      ).rejects.toThrow(/valid http or https URL/i);
     });
   });
 });
